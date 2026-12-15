@@ -27,16 +27,16 @@ $ gsort -V           # version sort: 1.2 1.10 1.20 (not 1.10 1.2 1.20)
 
 ## Install
 
-> **Fresh SCO box?** Install [curl with TLS](https://github.com/tachytelic/curl-7.88.1-for-SCO-OpenServer-5)
+> **Fresh SCO box?** Install [curl with TLS](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
 > first — that's the only file that needs to be transferred via `scp`.
-> After that, every release on tachytelic/* (including this one) fetches
+> After that, every release on scoexpert/* (including this one) fetches
 > over HTTPS from GitHub.
 
 The release tarball is ~3.5 MB. Fetch and extract on the SCO box:
 
 ```sh
 # On the SCO box (needs curl 7.88.1 installed — see curl-sco):
-/usr/local/bin/curl -LO https://github.com/tachytelic/Coreutils-8.32-for-SCO-OpenServer-5/releases/download/v1.0.0/coreutils-8.32-sco.tar.gz
+/usr/local/bin/curl -LO https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases/download/v1.0.0/coreutils-8.32-sco.tar.gz
 gtar xzf coreutils-8.32-sco.tar.gz
 mv install /usr/local/coreutils-8.32
 ```
@@ -65,7 +65,7 @@ and you opt into GNU semantics where you want them.
 
 ### Color support for `gls --color`
 
-Combine with [Nano-2.9.8 for SCO's bundled `xterm-256color` terminfo](https://github.com/tachytelic/Nano-2.9.8-for-SCO-OpenServer-5#256-color-terminal-support)
+Combine with [Nano-2.9.8 for SCO's bundled `xterm-256color` terminfo](https://github.com/scoexpert/Nano-2.9.8-for-SCO-OpenServer-5#256-color-terminal-support)
 and `gls --color=auto` produces full coloured directory listings the
 same way Linux does:
 
@@ -181,11 +181,11 @@ license — see [LICENSE](LICENSE).
 
 ## See also
 
-- [curl-7.88.1 for SCO](https://github.com/tachytelic/curl-7.88.1-for-SCO-OpenServer-5)
+- [curl-7.88.1 for SCO](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
   — the natural first install on a fresh SCO box.
-- [GNU bash 5.2 for SCO](https://github.com/tachytelic/Bash-5.2-for-SCO-OpenServer-5),
-  [GNU tar 1.34 for SCO](https://github.com/tachytelic/Tar-1.34-for-SCO-OpenServer-5),
-  [GNU nano 2.9.8 for SCO](https://github.com/tachytelic/Nano-2.9.8-for-SCO-OpenServer-5)
+- [GNU bash 5.2 for SCO](https://github.com/scoexpert/Bash-5.2-for-SCO-OpenServer-5),
+  [GNU tar 1.34 for SCO](https://github.com/scoexpert/Tar-1.34-for-SCO-OpenServer-5),
+  [GNU nano 2.9.8 for SCO](https://github.com/scoexpert/Nano-2.9.8-for-SCO-OpenServer-5)
   — sibling builds.
 - [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
   — the hub.
