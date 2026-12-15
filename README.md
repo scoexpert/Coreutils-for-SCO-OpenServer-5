@@ -30,13 +30,48 @@ $ gsort -V           # version sort: 1.2 1.10 1.20 (not 1.10 1.2 1.20)
 > **Fresh SCO box?** Install [curl with TLS](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
 > first — that's the only file that needs to be transferred via `scp`.
 > After that, every release on scoexpert/* (including this one) fetches
-> over HTTPS from GitHub.
+> over HTTPS from GitHub. The by-hand route below also needs
+> [GNU tar](https://github.com/scoexpert/Tar-1.34-for-SCO-OpenServer-5),
+> since OpenServer's own `tar` cannot read a gzipped archive in one step.
+
+### As a native package
+
+`coreutils-8.32-vols.tar.gz` on the
+[releases page](https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases)
+is a **VOLs distribution**, the format OpenServer's own `custom`(ADM) and
+Software Manager install.
+
+Unpack it and copy the `VOL.000.*` files to the box, into any directory, then:
+
+```sh
+/etc/custom -i -z /tmp/coreutils-vols -p Scoexpert:COREUTIL
+gls --version
+```
+
+It installs to `/opt/K/Scoexpert/COREUTIL/8.32/` and exports **all 105
+commands** and their manual pages to `/usr/local`, which is on the stock
+`PATH`. Every one is `g`-prefixed, so none shadows a stock SCO tool. The info
+manual is kept under the component root and is read with
+`info -f /opt/K/Scoexpert/COREUTIL/8.32/share/info/coreutils.info`.
+
+Because it is registered software, you also get:
+
+```sh
+/etc/custom -p Scoexpert:COREUTIL -l          # every file it owns
+/etc/custom -p Scoexpert:COREUTIL -v strict   # verify mode, owner, size, checksum
+/etc/custom -p Scoexpert:COREUTIL -r          # remove all 105, symlinks included
+```
+
+`custom` lives at `/etc/custom` and is not on the default `PATH` in a
+non-login shell, so use the full path in scripts.
+
+### By hand
 
 The release tarball is ~3.5 MB. Fetch and extract on the SCO box:
 
 ```sh
-# On the SCO box (needs curl 7.88.1 installed — see curl-sco):
-/usr/local/bin/curl -LO https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases/download/v1.0.0/coreutils-8.32-sco.tar.gz
+# On the SCO box:
+/usr/local/bin/curl -LO https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases/download/v1.1.0/coreutils-8.32-sco.tar.gz
 gtar xzf coreutils-8.32-sco.tar.gz
 mv install /usr/local/coreutils-8.32
 ```
@@ -48,7 +83,8 @@ To use:
 /usr/local/coreutils-8.32/bin/gls -lh
 
 # Or add to PATH for the session
-export PATH=/usr/local/coreutils-8.32/bin:$PATH
+PATH=/usr/local/coreutils-8.32/bin:$PATH
+export PATH
 gls --color=auto -lh
 
 # Or alias common ones in ~/.bashrc to use them by default
@@ -74,6 +110,17 @@ TERM=xterm-256color
 eval "$(gdircolors)"      # exports LS_COLORS
 alias ls='gls --color=auto'
 ```
+
+### Error messages name the program as `?`
+
+Error messages from these binaries begin `?:` rather than the command's own
+name, for example `?: cannot access '/nonexistent': No such file or
+directory`. coreutils takes the name from gnulib's `getprogname()`, which has
+no branch for this platform and nothing here to use: OpenServer has no
+`program_invocation_short_name`, no `getexecname()` and no `__progname` in
+libc. The messages themselves and the exit statuses are correct, and
+`--version` prints the real name.
+
 
 ## What's included
 
