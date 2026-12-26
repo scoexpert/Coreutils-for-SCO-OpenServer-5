@@ -1,0 +1,76 @@
+OpenServer 5 has no /dev/urandom and no getrandom(). Without a random source, shuf,
+sort -R and shred of coreutils 9.12 refuse to run ("getrandom: Function not implemented").
+Up to 8.32, the version published before this one, they fell back to the time of day and
+the process number. This puts that fallback back, spread over the whole ISAAC state. It is
+good enough to shuffle lines or overwrite a file, and no good for passwords or keys;
+--random-source=FILE is unchanged. mktemp does not use this code.
+Regression checks: packages/coreutils.sco-test.sh (shuf, sort -R, shred) and
+safety/tests/utility_behaviour.sh.
+
+--- a/lib/randread.c
++++ b/lib/randread.c
+@@ -34,6 +34,9 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <sys/random.h>
++#include <sys/time.h>
++#include <sys/times.h>
++#include <unistd.h>
+ 
+ #include "gettext.h"
+ #define _(msgid) gettext (msgid)
+@@ -123,6 +126,42 @@
+   return s;
+ }
+ 
++/* Fill BUFFER, of size BUFSIZE, on a system with no random device: from the
++   time of day, the clock ticks since boot and the process's identity, spread
++   over the whole buffer by splitmix64 so that no part of it is constant.
++   Different for each run; NOT unpredictable to someone who wants to guess.  */
++
++static void
++clock_nonce (void *buffer, size_t bufsize)
++{
++  unsigned char *buf = buffer;
++  static uint64_t calls;
++  struct timeval tv = { 0, 0 };
++  struct tms tms;
++  uint64_t seed[7], x = 0;
++
++  gettimeofday (&tv, NULL);
++  seed[0] = tv.tv_sec;
++  seed[1] = tv.tv_usec;
++  seed[2] = times (&tms);
++  seed[3] = getpid ();
++  seed[4] = getppid ();
++  seed[5] = getuid ();
++  seed[6] = ++calls;
++
++  for (size_t i = 0; i < 7 + bufsize; i++)
++    {
++      x += UINT64_C (0x9e3779b97f4a7c15);
++      if (i < 7)
++        x ^= seed[i];
++      x = (x ^ (x >> 30)) * UINT64_C (0xbf58476d1ce4e5b9);
++      x = (x ^ (x >> 27)) * UINT64_C (0x94d049bb133111eb);
++      x ^= x >> 31;
++      if (7 <= i)
++        buf[i - 7] = x >> 24;
++    }
++}
++
+ /* Put a nonce value into BUFFER, with size BUFSIZE.
+    Return true on success, false (setting errno) on failure.  */
+ 
+@@ -141,6 +180,11 @@
+       ssize_t nbytes = getrandom (buf, max_bytes, 0);
+       if (0 <= nbytes)
+         buf += nbytes;
++      else if (errno == ENOSYS)
++        {
++          clock_nonce (buf, buflim - buf);
++          return true;
++        }
+       else if (errno != EINTR)
+         return false;
+     }

@@ -1,0 +1,14 @@
+Source of GNU coreutils 9.12 for SCO OpenServer 5 (Scoexpert:COREUTIL)
+======================================================================
+coreutils-9.12.tar.xz   https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz
+sco/                     our four changes, and the answers for configure
+
+Each patch says at the top what it changes and why.
+
+How it was built: cross-compiled on Linux with GCC 13 for i686 SCO OpenServer 5.
+1. Unpack the source and apply the patches in sco/ with patch -p1.
+2. CONFIG_SITE=<path>/sco/configure.answers ./configure --host=i686-pc-sco3.2v5
+     --disable-nls CPPFLAGS="-DST_NBLOCKSIZE=1024 -DHAVE_NICE=1"
+3. make, then strip --strip-debug the programs. Each is installed with a g in front of its name.
+
+GNU coreutils is under the GNU GPL version 3; our changes are too.

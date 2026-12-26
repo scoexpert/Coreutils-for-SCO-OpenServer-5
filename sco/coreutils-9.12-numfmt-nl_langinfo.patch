@@ -1,0 +1,24 @@
+numfmt keeps the pointer returned by nl_langinfo (RADIXCHAR) across the next
+call, nl_langinfo (THOUSEP). POSIX allows nl_langinfo to return a static area
+that later calls overwrite, and SCO OpenServer 5's does exactly that: the
+decimal point becomes the (empty) thousands separator while its recorded
+length stays 1, and numfmt then rejects every number ("invalid number").
+Copy both strings. Measured by tests/probe-style program in docs/13; this is
+the only source change made to coreutils.
+
+--- a/src/numfmt.c
++++ b/src/numfmt.c
+@@ -1549,11 +1549,13 @@
+   decimal_point = nl_langinfo (RADIXCHAR);
+   if (decimal_point == NULL || strlen (decimal_point) == 0)
+     decimal_point = ".";
++  decimal_point = xstrdup (decimal_point);
+   decimal_point_length = strlen (decimal_point);
+ 
+   thousands_sep = nl_langinfo (THOUSEP);
+   if (thousands_sep == NULL)
+     thousands_sep = "";
++  thousands_sep = xstrdup (thousands_sep);
+   thousands_sep_length = strlen (thousands_sep);
+ 
+   atexit (close_stdout);

@@ -1,0 +1,28 @@
+"ln -sfn TARGET LINK", where LINK is a symbolic link to a directory, must
+replace LINK. ln finds out whether LINK is a directory by opening it with
+O_NOFOLLOW, which SCO OpenServer 5 does not have (gnulib defines it as 0), so
+the link was followed and the new link was silently made INSIDE the directory.
+Where O_NOFOLLOW does not work, look at the name with lstat first. The window
+between the look and the open is the one every program on this system has.
+Regression checks: packages/coreutils.sco-test.sh, safety/tests/utility_behaviour.sh.
+
+--- a/src/ln.c
++++ b/src/ln.c
+@@ -654,7 +654,16 @@
+             = target_directory ? target_directory : file[n_files - 1];
+           int flags = (O_PATHSEARCH | O_DIRECTORY
+                        | (dereference_dest_dir_symlinks ? 0 : O_NOFOLLOW));
+-          destdir_fd = openat_safer (AT_FDCWD, d, flags);
++          struct stat dst;
++          if (! HAVE_WORKING_O_NOFOLLOW && ! dereference_dest_dir_symlinks
++              && fstatat (AT_FDCWD, d, &dst, AT_SYMLINK_NOFOLLOW) == 0
++              && S_ISLNK (dst.st_mode))
++            {
++              destdir_fd = -1;
++              errno = ENOTDIR;
++            }
++          else
++            destdir_fd = openat_safer (AT_FDCWD, d, flags);
+           if (0 <= destdir_fd)
+             {
+               n_files -= !target_directory;

@@ -1,238 +1,86 @@
-# GNU coreutils 8.32 for SCO OpenServer 5
+# GNU coreutils for SCO OpenServer 5
 
-A working build of [GNU coreutils 8.32](https://www.gnu.org/software/coreutils/)
-(March 2020) for **SCO OpenServer 5.0.7**. Binaries install with a `g`
-prefix so they don't shadow SCO's stock tools — `gls`, `gcp`, `gdu`, etc.
+The everyday Unix commands as you know them from Linux: `ls` with sizes you can read, `sort -h`, `du -h`, `sha256sum`, `timeout`, `date` that can add a week, and about 95 more.
 
-```
-$ gls --version
-ls (GNU coreutils) 8.32
+Each one has a `g` in front of its name, so `ls` becomes `gls` and `sort` becomes `gsort`. SCO's own commands stay as they are, and nothing that depends on them changes.
 
-$ gdu -h /tmp        # human-readable sizes that SCO's du can't do
-$ gsort -h           # sort with -K/-M/-G suffixes
-$ gsort -V           # version sort: 1.2 1.10 1.20 (not 1.10 1.2 1.20)
-```
+This is GNU coreutils 9.12, packaged by SCO Expert and tested on OpenServer 5.0.5, 5.0.6 and 5.0.7. It needs nothing else installed.
 
-105 utilities total. Headline wins over SCO's stock tools:
-
-- `gls --color=auto`, `gls -h`, `gls --time-style`
-- `gdu -h`, `gdf -h` (human-readable sizes)
-- `gsort -h` (human numeric), `gsort -V` (version)
-- `gtail -F` (follow-renamed), `ghead -c N` (first N bytes)
-- `gsha256sum`, `gsha512sum` with `-c` verify mode
-- `gtimeout 10s some-cmd` (run with deadline)
-- `grealpath`, `gtruncate`, `gnumfmt`-style features
-- All the long options (`--recursive`, `--exclude`, `--reverse`, …)
-- Consistent error messages and `--help` text
+**[Download GNU coreutils 9.12](https://github.com/scoexpert/Coreutils-for-SCO-OpenServer-5/releases/latest)** · [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
 
 ## Install
 
-> **Fresh SCO box?** Install [curl with TLS](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
-> first — that's the only file that needs to be transferred via `scp`.
-> After that, every release on scoexpert/* (including this one) fetches
-> over HTTPS from GitHub. The by-hand route below also needs
-> [GNU tar](https://github.com/scoexpert/Tar-1.34-for-SCO-OpenServer-5),
-> since OpenServer's own `tar` cannot read a gzipped archive in one step.
+If you already have our 8.32, read [Update from 8.32](#update-from-832) first.
 
-### As a native package
-
-`coreutils-8.32-vols.tar.gz` on the
-[releases page](https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases)
-is a **VOLs distribution**, the format OpenServer's own `custom`(ADM) and
-Software Manager install.
-
-Unpack it and copy the `VOL.000.*` files to the box, into any directory, then:
+As root, in an empty directory on the SCO machine, download the package with [our curl](https://github.com/scoexpert/curl-for-SCO-OpenServer-5):
 
 ```sh
-/etc/custom -i -z /tmp/coreutils-vols -p Scoexpert:COREUTIL
-gls --version
+/usr/local/bin/curl -LO https://github.com/scoexpert/Coreutils-for-SCO-OpenServer-5/releases/download/v9.12/coreutils-9.12-vols.tar.gz
 ```
 
-It installs to `/opt/K/Scoexpert/COREUTIL/8.32/` and exports **all 105
-commands** and their manual pages to `/usr/local`, which is on the stock
-`PATH`. Every one is `g`-prefixed, so none shadows a stock SCO tool. The info
-manual is kept under the component root and is read with
-`info -f /opt/K/Scoexpert/COREUTIL/8.32/share/info/coreutils.info`.
-
-Because it is registered software, you also get:
+Or download it on another machine and copy it over. Then, in the same directory:
 
 ```sh
-/etc/custom -p Scoexpert:COREUTIL -l          # every file it owns
-/etc/custom -p Scoexpert:COREUTIL -v strict   # verify mode, owner, size, checksum
-/etc/custom -p Scoexpert:COREUTIL -r          # remove all 105, symlinks included
+gunzip -c coreutils-9.12-vols.tar.gz | tar xf -
+/etc/custom -i -z `pwd`/coreutils-9.12-vols -p Scoexpert:COREUTIL
+/etc/custom -v strict -p Scoexpert:COREUTIL
+/usr/local/bin/gls --version
 ```
 
-`custom` lives at `/etc/custom` and is not on the default `PATH` in a
-non-login shell, so use the full path in scripts.
+The third command should report 0 discrepancies, and the last one should show 9.12. If it doesn't, the reason is in `/var/adm/coreutils-ccs.log`.
 
-### By hand
+## Update from 8.32
 
-The release tarball is ~3.5 MB. Fetch and extract on the SCO box:
+If you installed our 8.32 package, install the new one the same way. `custom` asks you to confirm the upgrade. Answer `i`.
+
+If you unpacked 8.32 by hand, it stays in `/usr/local/coreutils-8.32`. Take that directory out of your `PATH` when you no longer need it.
+
+## Use it
 
 ```sh
-# On the SCO box:
-/usr/local/bin/curl -LO https://github.com/scoexpert/Coreutils-8.32-for-SCO-OpenServer-5/releases/download/v1.1.0/coreutils-8.32-sco.tar.gz
-gtar xzf coreutils-8.32-sco.tar.gz
-mv install /usr/local/coreutils-8.32
+gls -lh /u/data                       # sizes in K, M and G
+gdu -sh /u/* | gsort -h               # what is using the space, biggest last
+gdate -d 'next friday' +%Y-%m-%d
+gsha256sum backup.tar
+gtimeout 60 ./report.sh               # stop it if it takes more than a minute
 ```
 
-To use:
+To use some of them by their usual names, add aliases to your `.profile`. This works in `ksh` and `bash`, but not in `sh`:
 
 ```sh
-# Direct path
-/usr/local/coreutils-8.32/bin/gls -lh
-
-# Or add to PATH for the session
-PATH=/usr/local/coreutils-8.32/bin:$PATH
-export PATH
-gls --color=auto -lh
-
-# Or alias common ones in ~/.bashrc to use them by default
 alias ls='gls --color=auto'
 alias ll='gls -lh --color=auto'
-alias du='gdu -h'
-alias df='gdf -h'
 ```
 
-The g-prefix install path is the Skunkware convention — SCO's stock
-`/bin/ls`, `/bin/cp`, etc. stay intact (boot scripts and SCO's `custom`
-package management both depend on the exact behaviour of the originals),
-and you opt into GNU semantics where you want them.
+Colours need [a terminal set up for them](https://scoexpert.com/guides/putty-settings-sco-openserver/).
 
-### Color support for `gls --color`
+## What's new since 8.32
 
-Combine with [Nano-2.9.8 for SCO's bundled `xterm-256color` terminfo](https://github.com/scoexpert/Nano-2.9.8-for-SCO-OpenServer-5#256-color-terminal-support)
-and `gls --color=auto` produces full coloured directory listings the
-same way Linux does:
+- `gdu` and `gls -s` show the space files really take. 8.32 showed half
+- `gls` and `gexpr` no longer fail with a false error on 5.0.6 when the language is set to `C`
+- `gln -sfn` replaces a link to a directory, and `gnice` can raise a priority for root
+- Error messages name the command, where 8.32 printed `?`
+- Six years of fixes and new options from the GNU project
+
+## Good to know
+
+- **Copying other people's files:** on OpenServer, `gcp -p` or `gcp -a` by an ordinary user gives the copy to the file's owner. Use `gcp --preserve=mode,timestamps` instead.
+- **`gshuf`, `gsort -R` and `gshred`** take their random numbers from the clock. That's fine for shuffling a list, but not for making passwords.
+- **No longer included:** `gkill` and `guptime`, because SCO has its own, and `gchcon` and `gruncon`, which are for SELinux.
+- **Not working:** `gsplit -n r/N`. The other ways to split a file are fine.
+- **Limits:** files up to 2 GB and dates up to January 2038, as everywhere on OpenServer. Accented letters and other UTF-8 characters are treated as separate bytes.
+- **The earlier version** is still available as [GNU coreutils 8.32](https://github.com/scoexpert/Coreutils-for-SCO-OpenServer-5/releases/tag/v1.1.0).
+
+## Remove
 
 ```sh
-TERM=xterm-256color
-eval "$(gdircolors)"      # exports LS_COLORS
-alias ls='gls --color=auto'
+/etc/custom -p Scoexpert:COREUTIL -r
 ```
 
-### Error messages name the program as `?`
+## Source
 
-Error messages from these binaries begin `?:` rather than the command's own
-name, for example `?: cannot access '/nonexistent': No such file or
-directory`. coreutils takes the name from gnulib's `getprogname()`, which has
-no branch for this platform and nothing here to use: OpenServer has no
-`program_invocation_short_name`, no `getexecname()` and no `__progname` in
-libc. The messages themselves and the exit statuses are correct, and
-`--version` prints the real name.
+`coreutils-9.12-source.tar.gz` on the [release page](https://github.com/scoexpert/Coreutils-for-SCO-OpenServer-5/releases/latest) has the original source with our four small changes. The changes, and how it was built, are also in [sco](sco/README).
 
+## Licence
 
-## What's included
-
-105 binaries. The complete list of "g"-prefixed tools:
-
-```
-g[ gb2sum gbase32 gbase64 gbasename gbasenc gcat gchcon gchgrp gchmod
-gchown gchroot gcksum gcomm gcp gcsplit gcut gdate gdd gdf gdir gdircolors
-gdirname gdu gecho genv gexpand gexpr gfactor gfalse gfmt gfold ggroups
-ghead ghostid gid ginstall gjoin gkill glink gln glogname gls gmd5sum
-gmkdir gmkfifo gmknod gmktemp gmv gnice gnl gnohup gnproc gnumfmt god
-gpaste gpathchk gpinky gpr gprintenv gprintf gptx gpwd greadlink grealpath
-grm grmdir gruncon gseq gsha1sum gsha224sum gsha256sum gsha384sum
-gsha512sum gshred gshuf gsleep gsort gsplit gstat gstdbuf gstty gsum
-gsync gtac gtail gtee gtest gtimeout gtouch gtr gtrue gtruncate gtsort
-gtty guname gunexpand guniq gunlink guptime gusers gvdir gwc gwhoami gyes
-```
-
-A few that build but aren't actually meaningful on SCO and are best
-ignored: `gchcon`/`gruncon` (SELinux), `gpinky` (utmpx), `gnumfmt`
-(newer features), `gstdbuf` (LD_PRELOAD-based — likely won't work).
-
-## Building from source
-
-This is a **native build** on SCO. Same pattern as the python/curl/lua
-builds in this repo's siblings.
-
-### Requirements
-
-- **GCC 3.4 or later** somewhere on PATH (or `CC=`/`GCC=` env var).
-- `/usr/gnu/bin/{gmake,gtar}`, `/usr/bin/patch`
-- **bash** as the configure shell. SCO's `/bin/sh` is too slow on
-  autoconf scripts.
-
-### Build
-
-```sh
-cd coreutils-sco
-./build.sh
-```
-
-Or with a non-default GCC:
-
-```sh
-GCC=/path/to/gcc-3.4 ./build.sh
-```
-
-The build script:
-
-1. Fetches `coreutils-8.32.tar.gz` (you may need to convert the
-   upstream `.tar.xz` once on a Linux box if SCO has no `xz`).
-2. Applies `patches/coreutils-8.32-sco.patch`:
-   - **`lib/unistd.in.h`** — skip gnulib's `gethostname` redeclaration
-     (gnulib uses `size_t len`, SCO has `int len`; just defer to SCO's
-     native).
-   - **`lib/getprogname.c`** — replace the unconditional `#error` for
-     unrecognised OSes with a `return "?";` fallback (same patch we used
-     for tar 1.34).
-   - **`lib/gethostname.c`** — match SCO's signature (`int len` instead
-     of `size_t len`).
-3. Drops `patches/pthread_stubs.c` into `lib/`.
-4. Runs `configure` with `--program-prefix=g` and SCO-friendly flags.
-5. Runs `gmake -k` (keep going past sort's pthread link error).
-6. Compiles `lib/pthread_stubs.c` (no-op `pthread_cond_*` etc.) into
-   `lib/libcoreutils.a` so `gsort` can finally link. The default sort
-   path is single-threaded; `--parallel=N>1` would be a no-op (the
-   pthread_create stub returns failure, so sort falls back to the
-   single-threaded path).
-7. Installs to `./install/`, strips.
-
-### Why patches at all?
-
-- gnulib targets POSIX.1-2008 / glibc; SCO 5.0.7 is POSIX.1-1990 vintage.
-- The three diffs are surgical — gnulib's signature handling for systems
-  where `gethostname` predates POSIX-2001, plus the OS-recognition
-  fallback in `getprogname`. Total: 45-line patch.
-- The pthread stub is what lets `gsort` link without a real pthread
-  library. Six no-op functions, ~7 lines.
-
-## Repository layout
-
-```
-patches/
-  coreutils-8.32-sco.patch     45 lines, 3 hunks, lib-only
-  pthread_stubs.c              7-line cond-var stubs
-
-build.sh                       Native-build script (run on SCO)
-LICENSE                        MIT (covers patch + build script;
-                               coreutils itself is GPLv3)
-README.md                      This file
-```
-
-The prebuilt 3.5 MB tarball ships via the
-**[Releases](../../releases)** page, not via clone bloat.
-
-## License
-
-GNU coreutils is © Free Software Foundation, distributed under
-[GPLv3+](https://www.gnu.org/licenses/gpl-3.0.html). The prebuilt
-binaries are unmodified upstream coreutils 8.32 with the patches in
-this repo applied.
-
-The patches and build script in this repo are released under the MIT
-license — see [LICENSE](LICENSE).
-
-## See also
-
-- [curl-7.88.1 for SCO](https://github.com/scoexpert/curl-7.88.1-for-SCO-OpenServer-5)
-  — the natural first install on a fresh SCO box.
-- [GNU bash 5.2 for SCO](https://github.com/scoexpert/Bash-5.2-for-SCO-OpenServer-5),
-  [GNU tar 1.34 for SCO](https://github.com/scoexpert/Tar-1.34-for-SCO-OpenServer-5),
-  [GNU nano 2.9.8 for SCO](https://github.com/scoexpert/Nano-2.9.8-for-SCO-OpenServer-5)
-  — sibling builds.
-- [More SCO OpenServer 5 binaries](https://scoexpert.com/guides/sco-openserver-5-binaries/)
-  — the hub.
+GNU coreutils is free to use and share under the [GNU GPL version 3](LICENCE).

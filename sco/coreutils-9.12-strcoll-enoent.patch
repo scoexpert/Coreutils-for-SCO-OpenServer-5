@@ -1,0 +1,43 @@
+On OpenServer 5.0.6 (not 5.0.5, not 5.0.7) the first strcoll() of a program whose
+locale is "C" by name (LC_ALL=C or LANG=C) returns the right answer and leaves errno at
+ENOENT: the library looks for a collation file, does not find one and goes on. ls and
+expr, and through gnulib's memcoll sort, join and comm, take any errno for a failed
+comparison: "ls: cannot compare file names 'b' and 'l': No such file or directory", exit
+status 1. strcoll() opens no file on behalf of its caller, so ENOENT is never an answer
+about the strings; it is ignored in the three places that look.
+Regression check: packages/coreutils.sco-test.sh (it can only fail on 5.0.6).
+
+--- a/src/ls.c
++++ b/src/ls.c
+@@ -3764,7 +3764,7 @@
+   int diff;
+   errno = 0;
+   diff = strcoll (a, b);
+-  if (errno)
++  if (errno && errno != ENOENT)
+     {
+       error (0, errno, _("cannot compare file names %s and %s"),
+              quote_n (0, a), quote_n (1, b));
+--- a/src/expr.c
++++ b/src/expr.c
+@@ -880,7 +880,7 @@
+               errno = 0;
+               cmp = strcoll (l->u.s, r->u.s);
+ 
+-              if (errno)
++              if (errno && errno != ENOENT)
+                 {
+                   error (0, errno, _("string comparison failed"));
+                   error (0, 0, _("set LC_ALL='C' to work around the problem"));
+--- a/lib/memcoll.c
++++ b/lib/memcoll.c
+@@ -36,7 +36,8 @@
+ {
+   int diff;
+ 
+-  while (! (errno = 0, (diff = strcoll (s1, s2)) || errno))
++  while (! (errno = 0, diff = strcoll (s1, s2),
++            errno = errno == ENOENT ? 0 : errno, diff || errno))
+     {
+       /* strcoll found no difference, but perhaps it was fooled by NUL
+          characters in the data.  Work around this problem by advancing
