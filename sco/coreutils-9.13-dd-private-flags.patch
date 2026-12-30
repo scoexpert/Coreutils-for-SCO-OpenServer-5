@@ -1,0 +1,22 @@
+"dd seek=3B" and "dd oflag=seek_bytes" were killed by a signal (SIGHUP) at the
+first write, and nothing was written. dd keeps private flags (count_bytes,
+skip_bytes, seek_bytes) in unused bits of the word that also holds the open()
+flags, and passes that word to open() with the private bits still set. Linux
+ignores bits it does not know; OpenServer 5 does not. Clear them once they have
+been acted on. Our 9.12 package has the same fault.
+Regression check: packages/coreutils.sco-test.sh; packages/coreutils-tests/files.sh.
+
+--- a/src/dd.c
++++ b/src/dd.c
+@@ -1678,6 +1678,11 @@
+                : iread);
+   input_flags &= ~O_FULLBLOCK;
+ 
++  /* The private flags have been acted on.  Do not hand them to open or
++     fcntl: a system may give those bits a meaning of its own.  */
++  input_flags &= ~(O_COUNT_BYTES | O_SKIP_BYTES | O_SEEK_BYTES);
++  output_flags &= ~(O_COUNT_BYTES | O_SKIP_BYTES | O_SEEK_BYTES);
++
+   if (multiple_bits_set (conversions_mask & (C_ASCII | C_EBCDIC | C_IBM)))
+     error (EXIT_FAILURE, 0, _("cannot combine any two of {ascii,ebcdic,ibm}"));
+   if (multiple_bits_set (conversions_mask & (C_BLOCK | C_UNBLOCK)))

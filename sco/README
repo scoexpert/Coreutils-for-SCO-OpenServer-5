@@ -1,7 +1,7 @@
-Source of GNU coreutils 9.12 for SCO OpenServer 5 (Scoexpert:COREUTIL)
+Source of GNU coreutils 9.13 for SCO OpenServer 5 (Scoexpert:COREUTIL)
 ======================================================================
-coreutils-9.12.tar.xz   https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz
-sco/                     our four changes, and the answers for configure
+coreutils-9.13.tar.xz   https://ftp.gnu.org/gnu/coreutils/coreutils-9.13.tar.xz
+sco/                     our seven changes, and the answers for configure
 
 Each patch says at the top what it changes and why.
 

@@ -1,0 +1,22 @@
+"split -n r/N" failed with "Invalid argument". split opens its output files
+itself and then calls fdopen() with mode "a", which SCO's C library refuses for
+a descriptor opened without O_APPEND, just as it refuses mode "w" for one opened
+with it. split opens a file with O_APPEND only when it had to close it for want
+of descriptors and comes back to it. Use the mode that matches; fdopen() does
+not truncate.
+Regression checks: packages/coreutils.sco-test.sh; packages/coreutils-tests/files.sh.
+
+--- a/src/split.c
++++ b/src/split.c
+@@ -1234,7 +1234,10 @@
+         }
+ 
+       files[i_check].ofd = fd;
+-      FILE *ofile = fdopen (fd, "a");
++      /* Some systems insist that the mode match how FD was opened.  */
++      int fd_flags = fcntl (fd, F_GETFL);
++      FILE *ofile = fdopen (fd, (0 <= fd_flags && ! (fd_flags & O_APPEND)
++                                 ? "w" : "a"));
+       if (!ofile)
+         error (EXIT_FAILURE, errno, "%s", quotef (files[i_check].of_name));
+       files[i_check].ofile = ofile;
